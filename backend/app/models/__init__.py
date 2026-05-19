@@ -1,7 +1,7 @@
 import uuid
 from datetime import datetime, timezone
 
-from sqlalchemy import String, Float, Date, Boolean, Text, ForeignKey, DateTime, JSON
+from sqlalchemy import String, Float, Date, Boolean, Text, ForeignKey, DateTime, JSON, Integer
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -21,6 +21,12 @@ class User(Base):
     hashed_password: Mapped[str] = mapped_column(String(255), nullable=True)
     encrypted_auth_token: Mapped[str] = mapped_column(Text, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
+    timezone: Mapped[str] = mapped_column(String(50), default="UTC")
+    locale: Mapped[str] = mapped_column(String(10), default="en")
+    preferred_currency: Mapped[str] = mapped_column(String(10), default="CNY")
+    google_id: Mapped[str | None] = mapped_column(String(100), nullable=True, unique=True)
+    email_verified: Mapped[bool] = mapped_column(Boolean, default=False)
+    email_verify_token: Mapped[str | None] = mapped_column(String(128), nullable=True)
 
     bill_connections: Mapped[list["BillConnection"]] = relationship(back_populates="user")
     subscriptions: Mapped[list["Subscription"]] = relationship(back_populates="user")
@@ -32,8 +38,8 @@ class BillConnection(Base):
     __tablename__ = "bill_connections"
 
     id: Mapped[str] = mapped_column(UUID(as_uuid=False), primary_key=True, default=gen_uuid)
-    user_id: Mapped[str] = mapped_column(UUID(as_uuid=False), ForeignKey("users.id"), nullable=False)
-    source_type: Mapped[str] = mapped_column(String(20), nullable=False)  # alipay, wechat, bank, manual
+    user_id: Mapped[str] = mapped_column(UUID(as_uuid=False), ForeignKey("users.id"), nullable=False, index=True)
+    source_type: Mapped[str] = mapped_column(String(20), nullable=False)
     connected_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
     last_synced_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=True)
     status: Mapped[str] = mapped_column(String(20), default="active")
@@ -53,7 +59,7 @@ class Subscription(Base):
     next_billing_date: Mapped[datetime] = mapped_column(Date, nullable=True)
     payment_method: Mapped[str] = mapped_column(String(50), nullable=True)
     confidence: Mapped[float] = mapped_column(Float, default=0.0)
-    status: Mapped[str] = mapped_column(String(20), default="active")  # active, paused, cancelled
+    status: Mapped[str] = mapped_column(String(20), default="active", index=True)  # active, paused, cancelled
     icon_url: Mapped[str] = mapped_column(Text, nullable=True)
     cancel_page_url: Mapped[str] = mapped_column(Text, nullable=True)
     cancel_steps: Mapped[dict] = mapped_column(JSON, nullable=True)
@@ -67,7 +73,7 @@ class BillingHistory(Base):
     __tablename__ = "billing_history"
 
     id: Mapped[str] = mapped_column(UUID(as_uuid=False), primary_key=True, default=gen_uuid)
-    subscription_id: Mapped[str] = mapped_column(UUID(as_uuid=False), ForeignKey("subscriptions.id"), nullable=False)
+    subscription_id: Mapped[str] = mapped_column(UUID(as_uuid=False), ForeignKey("subscriptions.id"), nullable=False, index=True)
     amount: Mapped[float] = mapped_column(Float, nullable=False)
     billed_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     raw_transaction_data: Mapped[dict] = mapped_column(JSON, nullable=True)
@@ -80,7 +86,7 @@ class OptimizationSuggestion(Base):
 
     id: Mapped[str] = mapped_column(UUID(as_uuid=False), primary_key=True, default=gen_uuid)
     user_id: Mapped[str] = mapped_column(UUID(as_uuid=False), ForeignKey("users.id"), nullable=False)
-    subscription_id: Mapped[str] = mapped_column(UUID(as_uuid=False), ForeignKey("subscriptions.id"), nullable=False)
+    subscription_id: Mapped[str] = mapped_column(UUID(as_uuid=False), ForeignKey("subscriptions.id"), nullable=False, index=True)
     suggestion_type: Mapped[str] = mapped_column(String(50))
     title: Mapped[str] = mapped_column(Text)
     description: Mapped[str] = mapped_column(Text)
@@ -97,7 +103,7 @@ class Alert(Base):
 
     id: Mapped[str] = mapped_column(UUID(as_uuid=False), primary_key=True, default=gen_uuid)
     user_id: Mapped[str] = mapped_column(UUID(as_uuid=False), ForeignKey("users.id"), nullable=False)
-    subscription_id: Mapped[str] = mapped_column(UUID(as_uuid=False), ForeignKey("subscriptions.id"), nullable=True)
+    subscription_id: Mapped[str] = mapped_column(UUID(as_uuid=False), ForeignKey("subscriptions.id"), nullable=True, index=True)
     alert_type: Mapped[str] = mapped_column(String(50))  # trial_ending, price_increase, unused, anomaly
     title: Mapped[str] = mapped_column(Text)
     body: Mapped[str] = mapped_column(Text)
@@ -105,3 +111,16 @@ class Alert(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
 
     user: Mapped["User"] = relationship(back_populates="alerts")
+
+
+class Budget(Base):
+    __tablename__ = "budgets"
+
+    id: Mapped[str] = mapped_column(UUID(as_uuid=False), primary_key=True, default=gen_uuid)
+    user_id: Mapped[str] = mapped_column(UUID(as_uuid=False), ForeignKey("users.id"), nullable=False, index=True)
+    monthly_limit: Mapped[float] = mapped_column(Float, nullable=False)
+    category: Mapped[str] = mapped_column(String(50), default="all")  # all, entertainment, cloud, productivity...
+    alert_threshold_pct: Mapped[int] = mapped_column(Integer, default=80)  # alert when spending reaches X%
+    is_active: Mapped[bool] = mapped_column(Boolean, default=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), onupdate=lambda: datetime.now(timezone.utc), default=lambda: datetime.now(timezone.utc))

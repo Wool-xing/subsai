@@ -1,55 +1,97 @@
 import os
+import sys
 from contextlib import asynccontextmanager
+from pathlib import Path
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from sqlalchemy import select
 from fastapi.middleware.cors import CORSMiddleware
-from slowapi import Limiter
-from slowapi.util import get_remote_address
 from slowapi.middleware import SlowAPIMiddleware
 
-from app.api import auth, subscriptions, bills, alerts, optimization
+# Add _shared/ to path for i18n imports
+_shared_root = Path(__file__).resolve().parent.parent.parent.parent
+if str(_shared_root) not in sys.path:
+    sys.path.insert(0, str(_shared_root))
+from _shared.i18n import t
+from _shared.i18n_middleware import LocaleMiddleware
+
+from app.api import auth, subscriptions, bills, alerts, optimization, analytics, budget
 from app.core.database import engine, Base, async_session
+from app.core.limiter import limiter
 from app.core.middleware import SecurityHeadersMiddleware, RequestLoggingMiddleware
+from app.core.logging import setup_logging
 from app.config import settings
 
-limiter = Limiter(key_func=get_remote_address, default_limits=["60/minute"])
+setup_logging()
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    if settings.environment == "production" and not settings.secret_key:
+        raise RuntimeError("SUBSAI_SECRET_KEY must be set in production")
+    if settings.environment == "production" and "sqlite" in settings.database_url:
+        raise RuntimeError("SUBSAI_DATABASE_URL must be set to a real database in production")
+    if settings.environment == "production" and settings.redis_password == "":
+        import logging
+        logging.getLogger(__name__).warning("Redis password not set in production. Set SUBSAI_REDIS_PASSWORD")
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
     async with async_session() as db:
-        await auth.ensure_demo_user(db)
+        if os.getenv("SEED_DEMO_DATA", "1" if settings.environment == "development" else "0") == "1":
+            await auth.ensure_demo_user(db)
     yield
 
 
-app = FastAPI(title="subsai", version="1.0.0", lifespan=lifespan)
+app = FastAPI(
+    title="SubsAI 订阅管家",
+    description="AI驱动个人订阅管理 — 账单导入、订阅检测、优化建议、到期提醒",
+    version="1.1.0",
+    lifespan=lifespan,
+    docs_url="/docs" if settings.environment == "development" else None,
+    redoc_url="/redoc" if settings.environment == "development" else None,
+)
 app.state.limiter = limiter
+app.add_middleware(LocaleMiddleware)
 app.add_middleware(RequestLoggingMiddleware)
 app.add_middleware(SecurityHeadersMiddleware)
 app.add_middleware(SlowAPIMiddleware)
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"] if settings.environment == "development" else [],
-    allow_credentials=True,
+    allow_origins=[o.strip() for o in os.getenv("CORS_ORIGINS", "http://localhost:5173").split(",")],
+    allow_credentials=False,
     allow_methods=["*"],
     allow_headers=["*"],
 )
 
+from prometheus_fastapi_instrumentator import Instrumentator
+Instrumentator().instrument(app).expose(app)
 
-@app.on_event("startup")
-async def startup_check():
-    if settings.environment == "production" and settings.secret_key == "change-me-in-production":
-        raise RuntimeError("SUBSAI_SECRET_KEY must be set in production")
+
+@app.middleware("http")
+async def add_api_version(request: Request, call_next):
+    response = await call_next(request)
+    response.headers["X-API-Version"] = "1.0.0"
+    return response
+
+
+from fastapi.responses import JSONResponse
+
+@app.exception_handler(Exception)
+async def global_exception_handler(request: Request, exc: Exception):
+    return JSONResponse(
+        status_code=500,
+        content={"detail": t("errors.internal")},
+    )
+
 
 app.include_router(auth.router)
 app.include_router(subscriptions.router)
 app.include_router(bills.router)
 app.include_router(alerts.router)
 app.include_router(optimization.router)
+app.include_router(analytics.router)
+app.include_router(budget.router)
 
 
 @app.get("/health")
@@ -62,6 +104,8 @@ async def health():
         db_status = "error"
     return {"status": "ok", "database": db_status, "version": "1.0.0"}
 
-@app.get("/health/ai")
-async def health_ai():
-    return {"ai_available": bool(os.getenv("DASHSCOPE_API_KEY"))}
+if settings.environment == "development":
+
+    @app.get("/health/ai")
+    async def health_ai():
+        return {"ai_available": bool(os.getenv("DASHSCOPE_API_KEY"))}

@@ -22,7 +22,7 @@ services:
     environment:
       SUBSAI_DATABASE_URL: postgresql+asyncpg://postgres:postgres@db:5432/subsai
       SUBSAI_REDIS_URL: redis://redis:6379/0
-      SUBSAI_SECRET_KEY: production-secret-change-me
+      SUBSAI_SECRET_KEY: ${SUBSAI_SECRET_KEY:-}
       DASHSCOPE_API_KEY: ${DASHSCOPE_API_KEY:-}
     depends_on:
       - db

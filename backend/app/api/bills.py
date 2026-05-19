@@ -11,6 +11,7 @@ from app.core.database import get_db
 from app.models import BillConnection, Subscription, BillingHistory, User, OptimizationSuggestion, Alert
 from app.services.bill_parser import parse_transactions
 from app.services.subscription_detector import detect_subscriptions
+from app.services.ai_bill_parser import parse_bill_with_ai, analyze_bill_patterns
 
 router = APIRouter(prefix="/bills", tags=["bills"])
 
@@ -38,6 +39,9 @@ async def import_bill(
 
     content = (await file.read()).decode("utf-8", errors="replace")
     transactions = parse_transactions(source_type, content)
+
+    # Run AI analysis on transactions for better categorization
+    analysis = await analyze_bill_patterns(transactions)
 
     # Save/update connection
     conn = (await db.execute(
@@ -90,6 +94,7 @@ async def import_bill(
             "billing_cycle": s.billing_cycle,
             "confidence": s.confidence,
         } for s in saved_subs],
+        "analysis": analysis,
     }
 
 

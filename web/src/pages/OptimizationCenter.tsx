@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { optimization } from "../api";
 import { showToast } from "../components/Toast";
+import { useCurrency } from "../hooks/useCurrency";
 
 interface Suggestion {
   id: string;
@@ -12,6 +14,8 @@ interface Suggestion {
 }
 
 export default function OptimizationCenter() {
+  const { t } = useTranslation();
+  const { format } = useCurrency();
   const [suggestions, setSuggestions] = useState<Suggestion[]>([]);
   const [loading, setLoading] = useState(true);
   const [analyzing, setAnalyzing] = useState(false);
@@ -32,10 +36,10 @@ export default function OptimizationCenter() {
     setAnalyzing(true);
     try {
       await optimization.run();
-      showToast("success", "AI分析完成");
+      showToast("success", t("optimization.analysisDone"));
       fetchData();
     } catch {
-      showToast("error", "AI分析失败，请确认已配置DASHSCOPE_API_KEY");
+      showToast("error", t("dashboard.toast.optimizationFailed"));
     } finally {
       setAnalyzing(false);
     }
@@ -44,10 +48,10 @@ export default function OptimizationCenter() {
   const dismiss = async (id: string) => {
     try {
       await optimization.dismiss(id);
-      showToast("info", "已忽略");
+      showToast("info", t("optimization.dismissed"));
       fetchData();
     } catch {
-      showToast("error", "操作失败");
+      showToast("error", t("dashboard.toast.operationFailed"));
     }
   };
 
@@ -58,10 +62,10 @@ export default function OptimizationCenter() {
         headers: { Authorization: `Bearer ${localStorage.getItem("access_token")}`, "Content-Type": "application/json" },
       });
       const json = await res.json();
-      showToast("success", json.message || "已采纳建议");
+      showToast("success", json.message || t("optimization.applied"));
       fetchData();
     } catch {
-      showToast("error", "操作失败");
+      showToast("error", t("dashboard.toast.operationFailed"));
     }
   };
 
@@ -75,29 +79,29 @@ export default function OptimizationCenter() {
     <div>
       <div className="flex justify-between items-center mb-6">
         <div>
-          <h2 className="text-2xl font-bold text-gray-800">优化中心</h2>
-          <p className="text-sm text-gray-400 mt-0.5">AI分析订阅，发现省钱空间</p>
+          <h2 className="text-2xl font-bold text-gray-800">{t("optimization.title")}</h2>
+          <p className="text-sm text-gray-400 mt-0.5">{t("optimization.subtitle")}</p>
         </div>
         <button
           onClick={runOptimization}
           disabled={analyzing}
           className="px-4 py-2 bg-violet-600 text-white text-sm rounded-lg hover:bg-violet-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
         >
-          {analyzing ? "分析中..." : "重新分析"}
+          {analyzing ? t("optimization.analyzing") : t("optimization.reanalyze")}
         </button>
       </div>
 
       {suggestions.length === 0 ? (
         <div className="text-center py-16">
           <div className="text-5xl mb-3">💡</div>
-          <p className="text-gray-500 mb-1">暂无优化建议</p>
-          <p className="text-sm text-gray-400 mb-4">点击上方"重新分析"，AI将扫描你的订阅寻找优化空间</p>
+          <p className="text-gray-500 mb-1">{t("optimization.empty")}</p>
+          <p className="text-sm text-gray-400 mb-4">{t("optimization.emptyHint")}</p>
           <button
             onClick={runOptimization}
             disabled={analyzing}
             className="px-4 py-2 bg-indigo-600 text-white text-sm rounded-lg hover:bg-indigo-700 transition-colors"
           >
-            开始分析
+            {t("optimization.startAnalysis")}
           </button>
         </div>
       ) : (
@@ -109,7 +113,7 @@ export default function OptimizationCenter() {
                 <p className="text-sm text-gray-500 mt-1">{s.description}</p>
                 {s.potential_savings > 0 ? (
                   <p className="text-sm text-green-600 font-medium mt-2">
-                    可节省 ¥{s.potential_savings}/年
+                    {t("optimization.savings", { amount: format(s.potential_savings) })}
                   </p>
                 ) : null}
               </div>
@@ -118,13 +122,13 @@ export default function OptimizationCenter() {
                   onClick={() => apply(s.id)}
                   className="px-3 py-1.5 text-sm bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors"
                 >
-                  采纳
+                  {t("dashboard.apply")}
                 </button>
                 <button
                   onClick={() => dismiss(s.id)}
                   className="px-3 py-1.5 text-sm text-gray-400 hover:text-gray-600 hover:bg-gray-100 rounded-lg transition-colors"
                 >
-                  忽略
+                  {t("dashboard.dismiss")}
                 </button>
               </div>
             </div>

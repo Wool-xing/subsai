@@ -1,9 +1,11 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from "recharts";
 import { bills, optimization } from "../api";
 import { showToast } from "../components/Toast";
 import { DashboardSkeleton } from "../components/Skeleton";
+import { useCurrency } from "../hooks/useCurrency";
 
 interface Sub {
   id: string;
@@ -34,12 +36,19 @@ interface DashData {
   potential_savings: number;
 }
 
-const cycleLabel: Record<string, string> = { monthly: "月", yearly: "年", weekly: "周", quarterly: "季" };
-
 export default function Dashboard() {
+  const { t } = useTranslation();
+  const { format } = useCurrency();
   const [data, setData] = useState<DashData | null>(null);
   const [loading, setLoading] = useState(true);
   const [analyzing, setAnalyzing] = useState(false);
+
+  const cycleLabel: Record<string, string> = {
+    monthly: t("cycle.monthly"),
+    yearly: t("cycle.yearly"),
+    weekly: t("cycle.weekly"),
+    quarterly: t("cycle.quarterly"),
+  };
 
   const fetchData = () => {
     bills.dashboard().then(setData).finally(() => setLoading(false));
@@ -51,10 +60,10 @@ export default function Dashboard() {
     setAnalyzing(true);
     try {
       await optimization.run();
-      showToast("success", "AI分析完成，查看下方优化建议");
+      showToast("success", t("dashboard.toast.optimizationComplete"));
       fetchData();
     } catch {
-      showToast("error", "AI分析失败，请确认已配置DASHSCOPE_API_KEY");
+      showToast("error", t("dashboard.toast.optimizationFailed"));
     } finally {
       setAnalyzing(false);
     }
@@ -63,18 +72,18 @@ export default function Dashboard() {
   const dismissOpt = async (id: string) => {
     try {
       await fetch(`/api/optimization/${id}/dismiss`, { method: "PUT", headers: { Authorization: `Bearer ${localStorage.getItem("access_token")}` } });
-      showToast("info", "已忽略建议");
+      showToast("info", t("dashboard.toast.dismissed"));
       fetchData();
-    } catch { showToast("error", "操作失败"); }
+    } catch { showToast("error", t("dashboard.toast.operationFailed")); }
   };
 
   const applyOpt = async (id: string) => {
     try {
       const res = await fetch(`/api/optimization/${id}/apply`, { method: "PUT", headers: { Authorization: `Bearer ${localStorage.getItem("access_token")}`, "Content-Type": "application/json" } });
       const json = await res.json();
-      showToast("success", json.message || "已采纳建议");
+      showToast("success", json.message || t("dashboard.toast.applied"));
       fetchData();
-    } catch { showToast("error", "操作失败"); }
+    } catch { showToast("error", t("dashboard.toast.operationFailed")); }
   };
 
   if (loading) return <DashboardSkeleton />;
@@ -91,26 +100,26 @@ export default function Dashboard() {
     <div>
       <div className="flex justify-between items-center mb-6">
         <div>
-          <h2 className="text-2xl font-bold text-gray-800">仪表盘</h2>
-          <p className="text-sm text-gray-400 mt-0.5">订阅支出一目了然</p>
+          <h2 className="text-2xl font-bold text-gray-800">{t("dashboard.title")}</h2>
+          <p className="text-sm text-gray-400 mt-0.5">{t("dashboard.subtitle")}</p>
         </div>
         <button
           onClick={runOptimization}
           disabled={analyzing || isEmpty}
           className="px-4 py-2 bg-violet-600 text-white text-sm rounded-lg hover:bg-violet-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
         >
-          {analyzing ? "分析中..." : "AI 优化分析"}
+          {analyzing ? t("dashboard.analyzing") : t("dashboard.aiOptimize")}
         </button>
       </div>
 
       {isEmpty ? (
         <div className="bg-white rounded-xl border border-gray-100 p-12 text-center">
           <div className="text-5xl mb-4">📊</div>
-          <h3 className="text-lg font-semibold text-gray-700 mb-2">还没有订阅数据</h3>
-          <p className="text-sm text-gray-400 mb-6">导入银行账单或手动添加订阅，开始管理您的数字生活</p>
+          <h3 className="text-lg font-semibold text-gray-700 mb-2">{t("dashboard.emptyTitle")}</h3>
+          <p className="text-sm text-gray-400 mb-6">{t("dashboard.emptyDesc")}</p>
           <div className="flex gap-3 justify-center">
             <Link to="/subscriptions" className="px-5 py-2.5 bg-indigo-600 text-white text-sm rounded-lg hover:bg-indigo-700 transition-colors">
-              添加订阅
+              {t("dashboard.emptyAction")}
             </Link>
           </div>
         </div>
@@ -119,39 +128,39 @@ export default function Dashboard() {
           {/* KPI Cards */}
           <div className="grid grid-cols-4 gap-4 mb-6">
             <div className="bg-white rounded-xl border border-gray-100 p-5">
-              <p className="text-sm text-gray-500">活跃订阅</p>
+              <p className="text-sm text-gray-500">{t("dashboard.activeSubscriptions")}</p>
               <p className="text-3xl font-bold text-gray-800 mt-1">{data.active_subscriptions}</p>
-              <p className="text-xs text-gray-400 mt-1">个</p>
+              <p className="text-xs text-gray-400 mt-1">{t("dashboard.unitCount")}</p>
             </div>
             <div className="bg-white rounded-xl border border-gray-100 p-5">
-              <p className="text-sm text-gray-500">本月支出</p>
-              <p className="text-3xl font-bold text-indigo-600 mt-1">¥{data.monthly_spend.toFixed(0)}</p>
-              <p className="text-xs text-gray-400 mt-1">/月</p>
+              <p className="text-sm text-gray-500">{t("dashboard.monthlySpend")}</p>
+              <p className="text-3xl font-bold text-indigo-600 mt-1">{format(data.monthly_spend)}</p>
+              <p className="text-xs text-gray-400 mt-1">{t("dashboard.unitMonth")}</p>
             </div>
             <div className="bg-white rounded-xl border border-gray-100 p-5">
-              <p className="text-sm text-gray-500">下月预估</p>
-              <p className="text-3xl font-bold text-amber-600 mt-1">¥{data.next_month_estimate.toFixed(0)}</p>
+              <p className="text-sm text-gray-500">{t("dashboard.nextMonthEstimate")}</p>
+              <p className="text-3xl font-bold text-amber-600 mt-1">{format(data.next_month_estimate)}</p>
               <p className="text-xs text-gray-400 mt-1">
-                {data.next_month_estimate > data.monthly_spend ? "含年付扣款" : "/月"}
+                {data.next_month_estimate > data.monthly_spend ? t("dashboard.withAnnualPayment") : t("dashboard.unitMonth")}
               </p>
             </div>
             <div className="bg-white rounded-xl border border-gray-100 p-5">
-              <p className="text-sm text-gray-500">可节省</p>
-              <p className="text-3xl font-bold text-green-600 mt-1">¥{data.potential_savings.toFixed(0)}</p>
-              <p className="text-xs text-gray-400 mt-1">/年</p>
+              <p className="text-sm text-gray-500">{t("dashboard.potentialSavings")}</p>
+              <p className="text-3xl font-bold text-green-600 mt-1">{format(data.potential_savings)}</p>
+              <p className="text-xs text-gray-400 mt-1">{t("dashboard.unitYear")}</p>
             </div>
           </div>
 
           {/* Trend Chart */}
           {trendData.length > 0 && (
             <div className="bg-white rounded-xl border border-gray-100 p-5 mb-6">
-              <h3 className="text-sm font-medium text-gray-700 mb-4">近6个月支出趋势</h3>
+              <h3 className="text-sm font-medium text-gray-700 mb-4">{t("dashboard.trendTitle")}</h3>
               <ResponsiveContainer width="100%" height={220}>
                 <LineChart data={trendData}>
                   <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
                   <XAxis dataKey="month" tick={{ fontSize: 12 }} />
                   <YAxis tick={{ fontSize: 12 }} />
-                  <Tooltip formatter={(v) => [`¥${Number(v).toFixed(2)}`, "支出"]} />
+                  <Tooltip formatter={(v) => [`${format(Number(v))}`, t("dashboard.spend")]} />
                   <Line type="monotone" dataKey="amount" stroke="#6366f1" strokeWidth={2} dot={{ r: 4 }} />
                 </LineChart>
               </ResponsiveContainer>
@@ -163,15 +172,15 @@ export default function Dashboard() {
             <div className="bg-white rounded-xl border border-gray-100 p-5">
               <div className="flex justify-between items-center mb-4">
                 <h3 className="text-sm font-medium text-gray-700">
-                  💡 优化建议
+                  {t("dashboard.optimizationTitle")}
                   {data.optimizations.length > 0 && (
-                    <span className="ml-2 text-xs text-gray-400 font-normal">{data.optimizations.length}条</span>
+                    <span className="ml-2 text-xs text-gray-400 font-normal">{t("dashboard.optimizationNItems", { n: data.optimizations.length })}</span>
                   )}
                 </h3>
-                <Link to="/optimize" className="text-xs text-indigo-600 hover:text-indigo-800">查看全部 →</Link>
+                <Link to="/optimize" className="text-xs text-indigo-600 hover:text-indigo-800">{t("dashboard.viewAll")}</Link>
               </div>
               {data.optimizations.length === 0 ? (
-                <p className="text-sm text-gray-400 text-center py-4">暂无优化建议，点击上方"AI优化分析"获取</p>
+                <p className="text-sm text-gray-400 text-center py-4">{t("dashboard.optimizationEmpty")}</p>
               ) : (
                 <div className="space-y-3">
                   {data.optimizations.slice(0, 3).map((opt) => (
@@ -181,7 +190,7 @@ export default function Dashboard() {
                           <p className="text-sm font-medium text-gray-800">{opt.title}</p>
                           <p className="text-xs text-gray-500 mt-1">{opt.description}</p>
                           {opt.potential_savings > 0 && (
-                            <p className="text-xs text-green-600 mt-1 font-medium">预计省 ¥{opt.potential_savings}/年</p>
+                            <p className="text-xs text-green-600 mt-1 font-medium">{t("dashboard.saveEstimate", { amount: format(opt.potential_savings) })}</p>
                           )}
                         </div>
                       </div>
@@ -190,13 +199,13 @@ export default function Dashboard() {
                           onClick={() => applyOpt(opt.id)}
                           className="px-3 py-1 bg-green-600 text-white text-xs rounded-md hover:bg-green-700 transition-colors"
                         >
-                          采纳
+                          {t("dashboard.apply")}
                         </button>
                         <button
                           onClick={() => dismissOpt(opt.id)}
                           className="px-3 py-1 bg-gray-200 text-gray-600 text-xs rounded-md hover:bg-gray-300 transition-colors"
                         >
-                          忽略
+                          {t("dashboard.dismiss")}
                         </button>
                       </div>
                     </div>
@@ -208,13 +217,13 @@ export default function Dashboard() {
             {/* Recent Subscriptions */}
             <div className="bg-white rounded-xl border border-gray-100 p-5">
               <div className="flex justify-between items-center mb-4">
-                <h3 className="text-sm font-medium text-gray-700">📋 最近订阅</h3>
+                <h3 className="text-sm font-medium text-gray-700">{t("dashboard.recentSubscriptions")}</h3>
                 <Link to="/subscriptions" className="text-xs text-indigo-600 hover:text-indigo-800">
-                  查看全部 →
+                  {t("dashboard.viewAll")}
                 </Link>
               </div>
               {data.subscriptions.length === 0 ? (
-                <p className="text-sm text-gray-400 text-center py-4">暂无订阅</p>
+                <p className="text-sm text-gray-400 text-center py-4">{t("dashboard.noSubscriptions")}</p>
               ) : (
                 <div className="space-y-1">
                   {data.subscriptions.slice(0, 5).map((sub) => (
@@ -227,10 +236,10 @@ export default function Dashboard() {
                         <p className="text-sm font-medium text-gray-800">{sub.merchant_name}</p>
                         <p className="text-xs text-gray-400">
                           {cycleLabel[sub.billing_cycle] || sub.billing_cycle}
-                          {sub.next_billing_date ? ` · 下次 ${sub.next_billing_date}` : ""}
+                          {sub.next_billing_date ? ` · ${t("dashboard.nextBilling", { date: sub.next_billing_date })}` : ""}
                         </p>
                       </div>
-                      <p className="text-sm font-semibold text-gray-700">¥{sub.amount.toFixed(2)}</p>
+                      <p className="text-sm font-semibold text-gray-700">{format(sub.amount)}</p>
                     </Link>
                   ))}
                 </div>

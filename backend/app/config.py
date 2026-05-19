@@ -2,11 +2,12 @@ from pydantic_settings import BaseSettings
 
 
 class Settings(BaseSettings):
-    database_url: str = "postgresql+asyncpg://postgres:postgres@localhost:5433/subsai"
+    database_url: str = "sqlite+aiosqlite:///./demo.db"
     redis_url: str = "redis://localhost:6380/0"
-    secret_key: str = "change-me-in-production"
+    secret_key: str = ""
     jwt_algorithm: str = "HS256"
-    jwt_expire_minutes: int = 1440
+    jwt_expire_minutes: int = 15
+    refresh_token_expire_days: int = 7
     anthropic_api_key: str = ""
     dashscope_api_key: str = ""
     aliyun_oss_endpoint: str = ""
@@ -14,6 +15,7 @@ class Settings(BaseSettings):
     aliyun_oss_access_key: str = ""
     aliyun_oss_secret_key: str = ""
     bill_file_retention_days: int = 7
+    redis_password: str = ""
     environment: str = "development"
 
     model_config = {"env_prefix": "SUBSAI_", "env_file": ".env"}

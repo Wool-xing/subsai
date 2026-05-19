@@ -1,23 +1,25 @@
 import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { alerts } from "../api";
 
-const typeLabels: Record<string, string> = {
-  trial_ending: "试用到期",
-  price_increase: "涨价通知",
-  unused: "可能未使用",
-  anomaly: "异常扣款",
-};
-
 export default function AlertCenter() {
+  const { t } = useTranslation();
   const [items, setItems] = useState<any[]>([]);
 
+  const typeLabels: Record<string, string> = {
+    trial_ending: t("alertCenter.trialEnding"),
+    price_increase: t("alertCenter.priceIncrease"),
+    unused: t("alertCenter.likelyUnused"),
+    anomaly: t("alertCenter.anomalyCharge"),
+  };
+
   useEffect(() => {
-    alerts.list().then(setItems);
+    alerts.list().then((res: any) => setItems(res.items || []));
   }, []);
 
   return (
     <div>
-      <h2 className="text-lg font-semibold mb-4">提醒中心</h2>
+      <h2 className="text-lg font-semibold mb-4">{t("alertCenter.title")}</h2>
       <div className="space-y-2">
         {items.map((a: any) => (
           <div key={a.id} className={`bg-white rounded-lg p-4 border ${a.is_read ? "border-gray-100 opacity-60" : "border-gray-200"}`}>
@@ -34,13 +36,13 @@ export default function AlertCenter() {
                   onClick={() => alerts.markRead(a.id).then(() => setItems(prev => prev.map(x => x.id === a.id ? { ...x, is_read: true } : x)))}
                   className="text-xs text-indigo-600 shrink-0"
                 >
-                  标记已读
+                  {t("alertCenter.markRead")}
                 </button>
               )}
             </div>
           </div>
         ))}
-        {items.length === 0 && <div className="text-center text-gray-400 py-12">暂无提醒</div>}
+        {items.length === 0 && <div className="text-center text-gray-400 py-12">{t("alertCenter.noAlerts")}</div>}
       </div>
     </div>
   );
