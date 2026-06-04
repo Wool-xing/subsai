@@ -13,9 +13,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 import httpx
 
 # Add _shared/ to path for i18n
-_shared_root = Path(__file__).resolve().parent.parent.parent.parent.parent
-if str(_shared_root) not in sys.path:
-    sys.path.insert(0, str(_shared_root))
+from app.core._shared_path import setup_shared_path
+setup_shared_path()
 from _shared.i18n import t
 
 from app.core.database import get_db
@@ -96,11 +95,8 @@ class CurrencyPref(BaseModel):
 @router.get("/me/currency")
 async def get_currency_options(request: Request, db: AsyncSession = Depends(get_db)):
     """Get supported currencies and user preference."""
-    import sys
-    from pathlib import Path
-    _sr = Path(__file__).resolve().parent.parent.parent.parent.parent
-    if str(_sr) not in sys.path:
-        sys.path.insert(0, str(_sr))
+    from app.core._shared_path import setup_shared_path
+    setup_shared_path()
     from _shared.currency import get_user_currencies
     auth_header = request.headers.get("Authorization", "")
     token = auth_header.replace("Bearer ", "")
