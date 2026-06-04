@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project
 
-subsai (AI订阅管家) — 帮用户发现、管理、优化所有订阅。连接银行/支付宝/微信账单，AI扫描周期性扣款，1分钟列出所有订阅，试用到期提醒，取消入口聚合。
+subsai (自由职业者财务OS) — 收入聚合 + 订阅管理 + 税务估算 + 保障缺口诊断。合并原 virtue 项目。帮自由职业者掌握每一分收入和支出，季度税预估，社保保障分析。
 
 ## Commands
 
