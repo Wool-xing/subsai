@@ -18,24 +18,38 @@ async def tax_summary(user: User = Depends(get_current_user), db: AsyncSession =
 
     record_dicts = [{"amount": r.amount_cny or r.amount, "transaction_at": str(r.transaction_at), "category": r.category} for r in records]
 
-    # Use smart tax estimator (progressive rate)
-    estimation = estimate_tax(record_dicts)
-
     tax_records = (await db.execute(
         select(TaxRecord).where(TaxRecord.user_id == user.id).order_by(TaxRecord.tax_year.desc())
     )).scalars().all()
 
+    if not record_dicts:
+        return {
+            "current_year_income": 0,
+            "taxable_income": 0,
+            "estimated_tax": 0,
+            "effective_rate": 0,
+            "tax_bracket": "N/A",
+            "threshold_used": 60000,
+            "deductions": 0,
+            "quarterly_income": {},
+            "tax_records": [],
+            "ai_tips": [],
+        }
+
+    # Use smart tax estimator (progressive rate)
+    estimation = estimate_tax(record_dicts)
+
     return {
-        "current_year_income": estimation["total_income"],
-        "taxable_income": estimation["taxable_income"],
-        "estimated_tax": estimation["estimated_tax"],
-        "effective_rate": estimation["effective_rate"],
-        "tax_bracket": estimation["tax_bracket"],
-        "threshold_used": estimation["threshold_used"],
-        "deductions": estimation["deductions"],
-        "quarterly_income": estimation["quarterly_income"],
+        "current_year_income": estimation.get("total_income", 0),
+        "taxable_income": estimation.get("taxable_income", 0),
+        "estimated_tax": estimation.get("estimated_tax", 0),
+        "effective_rate": estimation.get("effective_rate", 0),
+        "tax_bracket": estimation.get("tax_bracket", "N/A"),
+        "threshold_used": estimation.get("threshold_used", 60000),
+        "deductions": estimation.get("deductions", 0),
+        "quarterly_income": estimation.get("quarterly_income", {}),
         "tax_records": [{"id": str(r.id), "tax_year": r.tax_year, "tax_quarter": r.tax_quarter, "estimated_tax": r.estimated_tax, "actual_tax": r.actual_tax, "filing_status": r.filing_status} for r in tax_records],
-        "ai_tips": estimation["ai_tips"],
+        "ai_tips": estimation.get("ai_tips", []),
     }
 
 

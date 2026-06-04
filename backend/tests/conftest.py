@@ -40,12 +40,17 @@ def client(test_engine):
     db_mod.async_session = session_factory
 
     from app.main import app
+    from app.core.limiter import limiter
     app.dependency_overrides[get_db] = override_get_db
+
+    # Disable rate limiting in tests
+    limiter.enabled = False
 
     from starlette.testclient import TestClient
     with TestClient(app) as c:
         yield c
 
+    limiter.enabled = True
     app.dependency_overrides.clear()
     db_mod.engine = orig_engine
     db_mod.async_session = orig_session
