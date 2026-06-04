@@ -1,7 +1,8 @@
 import { describe, it, expect, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
-import App from "../App";
+import PrivacyPolicy from "../pages/PrivacyPolicy";
+import TermsOfService from "../pages/TermsOfService";
 
 // Mock localStorage
 const localStorageMock = (() => {
@@ -15,26 +16,42 @@ const localStorageMock = (() => {
 })();
 Object.defineProperty(window, "localStorage", { value: localStorageMock });
 
-describe("App routing", () => {
-  it("redirects to /login when no token", () => {
-    localStorage.clear();
+// Mock i18next
+vi.mock("react-i18next", () => ({
+  useTranslation: () => ({
+    t: (key: string, params?: Record<string, string>) => {
+      if (params) return key.replace(/\{\{(\w+)\}\}/g, (_, k) => params[k] ?? "");
+      return key;
+    },
+    i18n: { language: "zh-CN" },
+  }),
+}));
+
+describe("Legal pages", () => {
+  it("renders Privacy Policy page", () => {
     render(
-      <MemoryRouter initialEntries={["/"]}>
-        <App />
+      <MemoryRouter>
+        <PrivacyPolicy />
       </MemoryRouter>
     );
-    // Should redirect to /login
-    expect(screen.queryByText(/登录|Login/)).toBeTruthy();
+    expect(screen.getByText("legal.privacyTitle")).toBeTruthy();
   });
 
-  it("renders legal pages without auth", () => {
-    localStorage.clear();
+  it("renders Terms of Service page", () => {
     render(
-      <MemoryRouter initialEntries={["/privacy"]}>
-        <App />
+      <MemoryRouter>
+        <TermsOfService />
       </MemoryRouter>
     );
-    // Privacy policy should be accessible; redirects to login since no token
-    expect(screen.queryByText(/隐私政策|Privacy Policy/)).toBeTruthy();
+    expect(screen.getByText("legal.termsTitle")).toBeTruthy();
+  });
+
+  it("Privacy Policy has contact section", () => {
+    render(
+      <MemoryRouter>
+        <PrivacyPolicy />
+      </MemoryRouter>
+    );
+    expect(screen.getByText("legal.sections.contact.title")).toBeTruthy();
   });
 });

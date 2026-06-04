@@ -1,30 +1,38 @@
-// Sentry initialization for crash reporting.
-// Set VITE_SENTRY_DSN in your environment to enable.
-// Without DSN, this is a no-op — no errors sent anywhere.
+// Sentry crash reporting — optional, only activates when VITE_SENTRY_DSN is set.
+// Install: npm install @sentry/react
+// Without the package or DSN, all calls are silent no-ops.
 
 const SENTRY_DSN = import.meta.env.VITE_SENTRY_DSN as string | undefined;
 
-let sentryInitialized = false;
+let sentryModule: any = null;
+let loadAttempted = false;
 
-export async function initSentry() {
-  if (!SENTRY_DSN || sentryInitialized) return;
+async function loadSentry(): Promise<any> {
+  if (loadAttempted) return sentryModule;
+  loadAttempted = true;
+  if (!SENTRY_DSN) return null;
   try {
-    const Sentry = await import("@sentry/react");
-    Sentry.init({
+    // Dynamic import via runtime string to avoid Vite static analysis
+    sentryModule = await (new Function("m", "return import(m)") as any)("@sentry/react");
+    sentryModule.init({
       dsn: SENTRY_DSN,
-      integrations: [Sentry.browserTracingIntegration()],
+      integrations: [sentryModule.browserTracingIntegration()],
       tracesSampleRate: import.meta.env.PROD ? 0.1 : 1.0,
       environment: import.meta.env.MODE,
     });
-    sentryInitialized = true;
+    return sentryModule;
   } catch {
-    // @sentry/react not installed — skip silently
+    return null;
   }
 }
 
-export function captureError(error: Error, context?: Record<string, unknown>) {
-  if (!SENTRY_DSN) return;
-  import("@sentry/react").then((Sentry) => {
-    Sentry.captureException(error, { extra: context });
-  }).catch(() => {});
+export async function initSentry() {
+  await loadSentry();
+}
+
+export async function captureError(error: Error, context?: Record<string, unknown>) {
+  const S = await loadSentry();
+  if (S) {
+    S.captureException(error, { extra: context });
+  }
 }
