@@ -1,3 +1,7 @@
+# Development docker-compose — NOT FOR PRODUCTION.
+# DB/Redis ports exposed for local debugging. Weak passwords intentional.
+# For production, use: docker compose -f docker-compose.prod.yml --env-file .env up -d
+
 services:
   db:
     image: postgres:16-alpine
@@ -22,7 +26,8 @@ services:
     environment:
       SUBSAI_DATABASE_URL: postgresql+asyncpg://postgres:postgres@db:5432/subsai
       SUBSAI_REDIS_URL: redis://redis:6379/0
-      SUBSAI_SECRET_KEY: ${SUBSAI_SECRET_KEY:-}
+      SUBSAI_SECRET_KEY: ${SUBSAI_SECRET_KEY:-dev-secret-not-for-prod}
+      SUBSAI_ENVIRONMENT: development
       DASHSCOPE_API_KEY: ${DASHSCOPE_API_KEY:-}
     depends_on:
       - db
