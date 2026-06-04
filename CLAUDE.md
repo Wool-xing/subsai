@@ -39,51 +39,72 @@ cd web && npm run build
 
 # Lint
 cd web && npm run lint
+
+# Test
+cd web && npm run test
+```
+
+### Mobile (React Native + Expo)
+
+```bash
+cd mobile && npm start          # Expo dev server
+cd mobile && npm run test       # Jest tests
+npx eas build --profile production   # App store build
 ```
 
 ## Architecture
 
 ```
 subsai/
-├── backend/                    # Python FastAPI
+├── backend/                    # Python FastAPI (port 8000)
 │   ├── app/
-│   │   ├── main.py             # FastAPI app + lifespan (create_all tables)
+│   │   ├── main.py             # 13 routers registered
 │   │   ├── config.py           # Pydantic settings, env prefix SUBSAI_
-│   │   ├── api/                # Route handlers
-│   │   │   ├── auth.py         # POST /auth/register, /auth/login
-│   │   │   ├── subscriptions.py # CRUD /subscriptions/
-│   │   │   ├── bills.py        # POST /bills/import, GET /bills/dashboard
-│   │   │   ├── alerts.py       # GET /alerts/, PUT /alerts/:id/read
-│   │   │   └── deps.py         # get_current_user (Bearer token → User)
-│   │   ├── core/
-│   │   │   ├── database.py     # AsyncSession + Base (DeclarativeBase)
-│   │   │   └── security.py     # JWT + bcrypt
-│   │   ├── models/__init__.py  # 6 SQLAlchemy models
+│   │   ├── api/
+│   │   │   ├── auth.py, deps.py
+│   │   │   ├── subscriptions.py, bills.py, alerts.py   # Subscription core
+│   │   │   ├── optimization.py, analytics.py, budget.py
+│   │   │   ├── income.py, insurance.py, tax.py, skills.py  # Freelancer (from virtue)
+│   │   │   └── push.py         # Push notification token registration
+│   │   ├── core/               # database, security, middleware, limiter, logging
+│   │   ├── models/__init__.py  # 15+ models
 │   │   └── services/
-│   │       ├── bill_parser.py  # CSV parsers (Alipay/WeChat/Bank)
-│   │       ├── subscription_detector.py # 4-step ML detection algorithm
-│   │       └── alert_service.py # Trial/unused alert generation
-│   ├── tests/                  # pytest (2 files, 11 tests)
-│   ├── requirements.txt
-│   └── docker-compose.yml      # api + PostgreSQL 16 + Redis 7
+│   │       ├── bill_parser.py, subscription_detector.py, alert_service.py
+│   │       ├── income_classifier.py, income_ai.py, tax_estimator.py
+│   │       ├── freelancer_tools.py, push_service.py
+│   │       └── optimization_service.py, price_tracker.py
+│   ├── tests/                  # pytest (49 tests)
+│   ├── nginx/                  # Nginx config (reverse proxy + SSL)
+│   ├── docker-compose.yml      # Development
+│   ├── docker-compose.prod.yml # Production (api + db + redis + nginx + certbot)
+│   ├── deploy.sh               # Automated production deploy
+│   └── .env.example
 ├── web/                        # React 19 + Vite 8 + TS 6
 │   ├── src/
-│   │   ├── App.tsx             # BrowserRouter + route guard (Private)
-│   │   ├── api.ts              # Typed API client (auth/subscriptions/bills/alerts)
-│   │   ├── components/Layout.tsx # Side nav + logout
-│   │   └── pages/              # Page components
-│   ├── vite.config.ts          # Proxy /api → :8000 + TailwindCSS plugin
-│   └── package.json
-└── PRD.md                      # (in ../ai-subscription-manager/PRD.md)
+│   │   ├── App.tsx             # Lazy-loaded routes + ErrorBoundary
+│   │   ├── api.ts              # auth/subscriptions/bills/alerts/income/insurance/tax
+│   │   ├── components/         # Layout, ErrorBoundary, Pagination, Skeleton, Toast
+│   │   ├── pages/              # 11 pages (Dashboard, Income, Tax, Insurance, etc.)
+│   │   ├── __tests__/          # vitest (7 tests)
+│   │   └── lib/sentry.ts       # Optional crash reporting
+│   └── vitest.config.ts
+├── mobile/                     # React Native + Expo (iOS + Android)
+│   ├── App.tsx                 # Navigation + push notification handling
+│   ├── src/
+│   │   ├── screens/            # 9 screens
+│   │   ├── components/         # ErrorBoundary, OfflineBanner
+│   │   └── services/           # api, config, cache, notifications
+│   ├── app.json                # Expo config (EAS build)
+│   ├── eas.json                # Build profiles (dev/preview/production)
+│   └── assets/                 # Icon + splash
+└── _shared/                    # Shared library (i18n, regional, pagination, OAuth)
 ```
 
-## Data Models
+## Data Models (15+ tables)
 
-6 tables: **User** → BillConnection, Subscription → BillingHistory, OptimizationSuggestion, Alert
+**Subscription core:** User, BillConnection, Subscription, BillingHistory, OptimizationSuggestion, Alert, Budget, PushToken
 
-- **Subscription** is central: merchant_name, amount, billing_cycle (monthly/yearly/weekly/quarterly), next_billing_date, confidence (AI detection score 0-1)
-- **BillConnection**: source_type (alipay/wechat/bank/manual), sync status
-- **Alert**: alert_type (trial_ending/price_increase/unused/anomaly), is_read
+**Freelancer finance (merged from virtue):** IncomeConnection, IncomeRecord, TaxRecord, SocialInsurance, InsuranceGap, SkillProfile
 
 ## Tech Stack
 
