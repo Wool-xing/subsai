@@ -2,13 +2,26 @@ import React, { useEffect, useState, useCallback } from "react";
 import { View, Text, ScrollView, TouchableOpacity } from "react-native";
 import { useFocusEffect } from "@react-navigation/native";
 import { subscriptions } from "../services/api";
+import { cacheGet, cacheSet } from "../services/cache";
 
 export default function SubscriptionListScreen({ navigation }: any) {
   const [subs, setSubs] = useState<any[]>([]);
   const [filter, setFilter] = useState("active");
 
   useFocusEffect(useCallback(() => {
-    subscriptions.list(filter).then(r => setSubs(r.data)).catch(() => {});
+    const load = async () => {
+      const cacheKey = `subscriptions_${filter}`;
+      const cached = await cacheGet<any[]>(cacheKey);
+      if (cached) setSubs(cached);
+
+      try {
+        const r = await subscriptions.list(filter);
+        const items = r.data ?? r.items ?? r;
+        setSubs(Array.isArray(items) ? items : []);
+        await cacheSet(cacheKey, Array.isArray(items) ? items : []);
+      } catch {}
+    };
+    load();
   }, [filter]));
 
   const tabs = [

@@ -2,15 +2,24 @@ import React, { useEffect, useState, useCallback } from "react";
 import { View, Text, ScrollView, RefreshControl, TouchableOpacity } from "react-native";
 import { useFocusEffect } from "@react-navigation/native";
 import { bills } from "../services/api";
+import { cacheGet, cacheSet } from "../services/cache";
+
+const CACHE_KEY = "dashboard";
 
 export default function DashboardScreen({ navigation }: any) {
   const [data, setData] = useState<any>(null);
   const [refreshing, setRefreshing] = useState(false);
 
   const load = useCallback(async () => {
+    // Cache-first: show cached data instantly
+    const cached = await cacheGet<any>(CACHE_KEY);
+    if (cached) setData(cached);
+
     try {
       const res = await bills.dashboard();
-      setData(res.data);
+      const fresh = res.data ?? res;
+      setData(fresh);
+      await cacheSet(CACHE_KEY, fresh);
     } catch {}
   }, []);
 
