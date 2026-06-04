@@ -83,3 +83,25 @@ export const optimization = {
   dismiss: (id: string) => request(`/optimization/${id}/dismiss`, { method: "PUT" }),
   apply: (id: string) => request(`/optimization/${id}/apply`, { method: "PUT" }),
 };
+
+// Income (merged from virtue)
+export const income = {
+  dashboard: () => request("/income/dashboard"),
+  sync: (data: { platform: string; transactions: Record<string, unknown>[] }) =>
+    request("/income/sync", { method: "POST", body: JSON.stringify(data) }),
+  connections: () => request("/income/connections"),
+  forecast: () => request("/income/forecast"),
+};
+
+// Insurance (merged from virtue)
+export const insurance = {
+  status: () => request("/insurance/status"),
+  diagnose: () => request("/insurance/diagnose", { method: "POST" }),
+  dismissGap: (id: string) => request(`/insurance/gaps/${id}/dismiss`, { method: "POST" }),
+};
+
+// Tax (merged from virtue)
+export const tax = {
+  summary: () => request("/tax/summary"),
+  estimate: (year?: number) => request(`/tax/estimate${year ? `?tax_year=${year}` : ""}`),
+};

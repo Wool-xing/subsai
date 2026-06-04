@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from "recharts";
-import { bills, optimization } from "../api";
+import { bills, optimization, income } from "../api";
 import { showToast } from "../components/Toast";
 import { DashboardSkeleton } from "../components/Skeleton";
 import { useCurrency } from "../hooks/useCurrency";
@@ -40,6 +40,7 @@ export default function Dashboard() {
   const { t } = useTranslation();
   const { format } = useCurrency();
   const [data, setData] = useState<DashData | null>(null);
+  const [incomeData, setIncomeData] = useState<{ monthly_total: number } | null>(null);
   const [loading, setLoading] = useState(true);
   const [analyzing, setAnalyzing] = useState(false);
 
@@ -51,7 +52,10 @@ export default function Dashboard() {
   };
 
   const fetchData = () => {
-    bills.dashboard().then(setData).finally(() => setLoading(false));
+    Promise.all([
+      bills.dashboard().then(setData),
+      income.dashboard().then(setIncomeData).catch(() => {}),
+    ]).finally(() => setLoading(false));
   };
 
   useEffect(() => { fetchData(); }, []);
@@ -126,7 +130,7 @@ export default function Dashboard() {
       ) : (
         <>
           {/* KPI Cards */}
-          <div className="grid grid-cols-4 gap-4 mb-6">
+          <div className="grid grid-cols-4 gap-4 mb-4">
             <div className="bg-white rounded-xl border border-gray-100 p-5">
               <p className="text-sm text-gray-500">{t("dashboard.activeSubscriptions")}</p>
               <p className="text-3xl font-bold text-gray-800 mt-1">{data.active_subscriptions}</p>
@@ -148,6 +152,24 @@ export default function Dashboard() {
               <p className="text-sm text-gray-500">{t("dashboard.potentialSavings")}</p>
               <p className="text-3xl font-bold text-green-600 mt-1">{format(data.potential_savings)}</p>
               <p className="text-xs text-gray-400 mt-1">{t("dashboard.unitYear")}</p>
+            </div>
+          </div>
+
+          {/* Income + Net cards */}
+          <div className="grid grid-cols-2 gap-4 mb-6">
+            <div className="bg-white rounded-xl border border-emerald-200 p-5">
+              <p className="text-sm text-gray-500">月收入</p>
+              <p className="text-3xl font-bold text-emerald-600 mt-1">
+                {incomeData ? format(incomeData.monthly_total) : "—"}
+              </p>
+              <p className="text-xs text-gray-400 mt-1">多平台聚合</p>
+            </div>
+            <div className="bg-white rounded-xl border border-violet-200 p-5">
+              <p className="text-sm text-gray-500">月度净收入</p>
+              <p className="text-3xl font-bold text-violet-600 mt-1">
+                {incomeData ? format(incomeData.monthly_total - data.monthly_spend) : "—"}
+              </p>
+              <p className="text-xs text-gray-400 mt-1">收入 − 订阅支出</p>
             </div>
           </div>
 

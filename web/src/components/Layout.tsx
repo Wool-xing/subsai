@@ -10,7 +10,10 @@ export default function Layout({ children }: { children: React.ReactNode }) {
 
   const navItems = [
     { to: "/", label: t("nav.dashboard"), emoji: "🏠" },
+    { to: "/income", label: t("nav.income"), emoji: "💰" },
     { to: "/subscriptions", label: t("nav.subscriptions"), emoji: "📋" },
+    { to: "/tax", label: t("nav.tax"), emoji: "📊" },
+    { to: "/insurance", label: t("nav.insurance"), emoji: "🛡️" },
     { to: "/optimize", label: t("nav.optimize"), emoji: "💡" },
     { to: "/alerts", label: t("nav.alerts"), emoji: "🔔" },
     { to: "/settings", label: t("nav.settings"), emoji: "👤" },

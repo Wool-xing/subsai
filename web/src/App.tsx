@@ -16,6 +16,9 @@ const AlertCenter = lazy(() => import("./pages/AlertCenter"));
 const Settings = lazy(() => import("./pages/Settings"));
 const PrivacyPolicy = lazy(() => import("./pages/PrivacyPolicy"));
 const TermsOfService = lazy(() => import("./pages/TermsOfService"));
+const Income = lazy(() => import("./pages/Income"));
+const Insurance = lazy(() => import("./pages/Insurance"));
+const TaxPage = lazy(() => import("./pages/Tax"));
 
 function PageLoader() {
   return (
@@ -55,6 +58,9 @@ function AppRoutes() {
                   <Route path="/optimize" element={<OptimizationCenter />} />
                   <Route path="/alerts" element={<AlertCenter />} />
                   <Route path="/settings" element={<Settings />} />
+                  <Route path="/income" element={<Income />} />
+                  <Route path="/insurance" element={<Insurance />} />
+                  <Route path="/tax" element={<TaxPage />} />
                   <Route path="/privacy" element={<PrivacyPolicy />} />
                   <Route path="/terms" element={<TermsOfService />} />
                   <Route path="*" element={<NotFound />} />
