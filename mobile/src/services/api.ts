@@ -1,13 +1,8 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import axios from "axios";
+import { API_BASE } from "./config";
 
-import { Platform } from "react-native";
-const BASE = Platform.select({
-  android: "http://10.0.2.2:8000",  // Android emulator → host machine
-  ios: "http://localhost:8000",
-  default: "http://localhost:8000",
-});
-const api = axios.create({ baseURL: BASE, timeout: 15000 });
+const api = axios.create({ baseURL: API_BASE, timeout: 15000 });
 
 api.interceptors.request.use(async (config) => {
   const token = await AsyncStorage.getItem("token");

@@ -21,7 +21,8 @@ async function request(path: string, opts: RequestInit = {}) {
   const res = await fetch(`${BASE}${path}`, { ...opts, headers });
   if (res.status === 401) {
     clearToken();
-    window.location.href = "/login";
+    window.dispatchEvent(new CustomEvent("auth:logout"));
+    return;
   }
   if (!res.ok) {
     const err = await res.json().catch(() => ({ detail: res.statusText }));
@@ -36,6 +37,7 @@ export const auth = {
     request("/auth/register", { method: "POST", body: JSON.stringify(data) }),
   login: (data: { phone: string; password: string }) =>
     request("/auth/login", { method: "POST", body: JSON.stringify(data) }),
+  logout: () => request("/auth/logout", { method: "POST" }).finally(() => { clearToken(); window.dispatchEvent(new CustomEvent("auth:logout")); }),
 };
 
 // Subscriptions

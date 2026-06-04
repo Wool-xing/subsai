@@ -1,13 +1,33 @@
 {
   "expo": {
-    "name": "SubsAI",
+    "name": "SubsAI - AI订阅管家",
     "slug": "subsai",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
-    "splash": { "backgroundColor": "#ffffff" },
-    "ios": { "supportsTablet": true, "bundleIdentifier": "com.subsai.app" },
-    "android": { "adaptiveIcon": { "backgroundColor": "#ffffff" }, "package": "com.subsai.app" }
+    "splash": {
+      "backgroundColor": "#4f46e5",
+      "resizeMode": "contain"
+    },
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "app.subsai.ios",
+      "infoPlist": {
+        "NSAppTransportSecurity": { "NSAllowsArbitraryLoads": false }
+      }
+    },
+    "android": {
+      "adaptiveIcon": { "backgroundColor": "#4f46e5" },
+      "package": "app.subsai.android",
+      "permissions": ["INTERNET"]
+    },
+    "plugins": [
+      "expo-document-picker",
+      "expo-file-system"
+    ],
+    "extra": {
+      "eas": { "projectId": "subsai-app" }
+    }
   }
 }

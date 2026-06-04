@@ -3,6 +3,7 @@ from pathlib import Path
 from datetime import date, datetime, timedelta, timezone
 
 import os
+import logging
 import secrets
 from fastapi import APIRouter, HTTPException, Depends, Request, Query
 from fastapi.responses import RedirectResponse
@@ -23,6 +24,8 @@ from app.core.security import hash_password, verify_password, create_access_toke
 from app.models import User, Subscription, BillingHistory, OptimizationSuggestion, Alert, Budget
 
 router = APIRouter(prefix="/auth", tags=["auth"])
+
+logger = logging.getLogger(__name__)
 
 DEMO_SUBS = [
     {"merchant_name": "Netflix", "amount": 15.99, "billing_cycle": "monthly", "status": "active"},
@@ -407,7 +410,7 @@ async def send_verification(request: Request, data: EmailVerifyRequest, db: Asyn
                 s.login(os.getenv("SMTP_USER", ""), os.getenv("SMTP_PASSWORD", ""))
                 s.send_message(msg)
         except Exception:
-            pass  # Logged, but token still valid for manual verification
+            logger.warning("Failed to send verification email to %s", data.email, exc_info=True)
 
     return {"ok": True, "message": "Verification email sent", "token": token}
 

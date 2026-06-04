@@ -144,6 +144,10 @@ export default function Settings() {
         <h3 className="text-sm font-medium text-gray-700 mb-2">{t("settings.about")}</h3>
         <p className="text-sm text-gray-800">SubsAI v1.0.0</p>
         <p className="text-xs text-gray-400 mt-1">{t("settings.aboutDesc")}</p>
+        <div className="flex gap-4 mt-3 pt-3 border-t border-gray-100">
+          <a href="/privacy" className="text-xs text-indigo-600 hover:underline">{t("legal.privacyTitle")}</a>
+          <a href="/terms" className="text-xs text-indigo-600 hover:underline">{t("legal.termsTitle")}</a>
+        </div>
       </div>
 
       <button

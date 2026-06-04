@@ -3,12 +3,60 @@ from datetime import datetime, timezone, timedelta
 
 import bcrypt
 import jwt
+import redis.asyncio as aioredis
 
 from app.config import settings
 
-# In-memory token blacklist (production should use Redis)
-_token_blacklist: set[str] = set()
-_token_blacklist_expiry: dict[str, float] = {}
+TOKEN_BLACKLIST_PREFIX = "blacklist:"
+
+_redis: aioredis.Redis | None = None
+
+
+async def get_redis() -> aioredis.Redis:
+    global _redis
+    if _redis is None:
+        _redis = aioredis.from_url(
+            settings.redis_url,
+            password=settings.redis_password or None,
+            decode_responses=True,
+        )
+    return _redis
+
+
+def _token_remaining_seconds(token: str) -> int:
+    try:
+        payload = jwt.decode(token, settings.secret_key, algorithms=[settings.jwt_algorithm], options={"verify_exp": False})
+        exp = payload.get("exp", 0)
+        remaining = int(exp - datetime.now(timezone.utc).timestamp())
+        return max(1, remaining)
+    except jwt.PyJWTError:
+        return 1
+
+
+async def add_to_blacklist(token: str) -> None:
+    try:
+        r = await get_redis()
+        await r.setex(f"{TOKEN_BLACKLIST_PREFIX}{token}", _token_remaining_seconds(token), "1")
+    except Exception:
+        pass
+
+
+async def is_blacklisted(token: str) -> bool:
+    try:
+        r = await get_redis()
+        return await r.exists(f"{TOKEN_BLACKLIST_PREFIX}{token}") > 0
+    except Exception:
+        return False
+
+
+# Legacy sync wrappers
+def blacklist_token(token: str) -> None:
+    import asyncio
+    try:
+        loop = asyncio.get_running_loop()
+        loop.create_task(add_to_blacklist(token))
+    except RuntimeError:
+        pass
 
 
 def hash_password(password: str) -> str:
@@ -38,8 +86,6 @@ def create_refresh_token(user_id: str) -> str:
 
 
 def decode_access_token(token: str) -> str | None:
-    if is_blacklisted(token):
-        return None
     try:
         payload = jwt.decode(token, settings.secret_key, algorithms=[settings.jwt_algorithm])
         if payload.get("type") != "access":
@@ -50,8 +96,6 @@ def decode_access_token(token: str) -> str | None:
 
 
 def decode_refresh_token(token: str) -> str | None:
-    if is_blacklisted(token):
-        return None
     try:
         payload = jwt.decode(token, settings.secret_key, algorithms=[settings.jwt_algorithm])
         if payload.get("type") != "refresh":
@@ -59,21 +103,3 @@ def decode_refresh_token(token: str) -> str | None:
         return payload.get("sub")
     except jwt.PyJWTError:
         return None
-
-
-def blacklist_token(token: str) -> None:
-    _token_blacklist.add(token)
-    _token_blacklist_expiry[token] = time.time() + (settings.refresh_token_expire_days * 86400)
-
-
-def is_blacklisted(token: str) -> bool:
-    _cleanup_blacklist()
-    return token in _token_blacklist
-
-
-def _cleanup_blacklist() -> None:
-    now = time.time()
-    expired = [t for t, exp in _token_blacklist_expiry.items() if exp < now]
-    for t in expired:
-        _token_blacklist.discard(t)
-        del _token_blacklist_expiry[t]

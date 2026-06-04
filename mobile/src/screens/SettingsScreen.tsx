@@ -67,6 +67,16 @@ export default function SettingsScreen({ navigation }: any) {
           ))}
         </View>
 
+        <View className="bg-white rounded-xl p-5 shadow-sm mb-4">
+          <TouchableOpacity onPress={() => navigation.navigate("PrivacyPolicy")} className="py-2">
+            <Text className="text-sm text-indigo-600">隐私政策</Text>
+          </TouchableOpacity>
+          <View className="h-px bg-gray-100 my-1" />
+          <TouchableOpacity onPress={() => navigation.navigate("Terms")} className="py-2">
+            <Text className="text-sm text-indigo-600">服务条款</Text>
+          </TouchableOpacity>
+        </View>
+
         <TouchableOpacity onPress={logout} className="bg-white rounded-xl p-5 shadow-sm">
           <Text className="text-red-600 text-center">退出登录</Text>
         </TouchableOpacity>

@@ -170,5 +170,78 @@
   "notFound": {
     "title": "Page Not Found",
     "home": "Back to Home"
+  },
+  "legal": {
+    "privacyTitle": "Privacy Policy",
+    "termsTitle": "Terms of Service",
+    "lastUpdated": "Last updated: {{date}}",
+    "sections": {
+      "dataCollection": {
+        "title": "1. Information Collection",
+        "account": "Account info: phone number, password (encrypted storage)",
+        "bills": "Bill data: transaction records from imported Alipay, WeChat Pay, and bank statements",
+        "subscriptions": "Subscription info: subscription services identified from bill data",
+        "device": "Device info: device model, OS version, app version"
+      },
+      "dataUsage": {
+        "title": "2. Information Usage",
+        "identify": "Identify and manage your subscription services",
+        "analysis": "Provide spending analysis and optimization suggestions",
+        "alerts": "Send reminders for trial expiry, price increases, etc.",
+        "improve": "Improve and optimize our service quality"
+      },
+      "dataSecurity": {
+        "title": "3. Data Storage & Security",
+        "storage": "Your data is stored on Alibaba Cloud servers in mainland China",
+        "encryption": "Passwords are encrypted with bcrypt, never stored in plain text",
+        "deletion": "Original bill data can be deleted after analysis",
+        "standards": "We use industry-standard security measures to protect your data"
+      },
+      "dataSharing": {
+        "title": "4. Data Sharing",
+        "content": "We do not sell your personal data. Data is only shared with your explicit authorization, as required by law, or with service providers bound by confidentiality agreements."
+      },
+      "dataDeletion": {
+        "title": "5. Data Deletion",
+        "content": "You can delete your account and all associated data at any time within the app. After deletion, all personal information and bill data will be permanently removed."
+      },
+      "contact": {
+        "title": "6. Contact Us",
+        "content": "Email: privacy@subsai.app"
+      },
+      "serviceDesc": {
+        "title": "1. Service Description",
+        "content": "SubsAI is a subscription management tool that helps users discover, manage, and optimize their subscriptions. The app analyzes imported bill data to automatically identify recurring charges and provide spending insights."
+      },
+      "userResp": {
+        "title": "2. User Responsibilities",
+        "accuracy": "You must ensure the phone number and bill data provided are true and accurate",
+        "activity": "You are responsible for all activities under your account",
+        "illegal": "Do not use this service for any illegal activities",
+        "tamper": "Do not attempt to hack, reverse engineer, or otherwise compromise service security"
+      },
+      "availability": {
+        "title": "3. Service Availability",
+        "content": "We strive to ensure service continuity and stability but do not guarantee uninterrupted service. Service may be suspended for system maintenance, force majeure, or legal requirements."
+      },
+      "ip": {
+        "title": "4. Intellectual Property",
+        "content": "SubsAI's name, logo, UI design, algorithms, and source code are protected by intellectual property laws. Do not copy, modify, or distribute any part of the app without permission."
+      },
+      "disclaimer": {
+        "title": "5. Disclaimer",
+        "aiAdvice": "AI analysis results are for reference only and do not constitute financial advice",
+        "accuracy": "Subscription detection may have errors; always verify against actual bank records",
+        "rate": "We do not guarantee 100% detection accuracy"
+      },
+      "changes": {
+        "title": "6. Service Changes & Termination",
+        "content": "We reserve the right to modify or terminate the service at any time. Major changes will be communicated via in-app notification or SMS in advance."
+      },
+      "law": {
+        "title": "7. Governing Law",
+        "content": "These terms are governed by the laws of the People's Republic of China. Disputes shall be resolved through friendly negotiation; if unresolved, submitted to the competent people's court."
+      }
+    }
   }
 }
