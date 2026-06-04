@@ -4,7 +4,7 @@ export default function IncomePage() {
   const { t } = useTranslation();
   const { format } = useCurrency();
   const [records, setRecords] = useState<any[]>([]); const [loading, setLoading] = useState(true); const [showSync, setShowSync] = useState(false); const [platform, setPlatform] = useState("wechat"); const [amount, setAmount] = useState(""); const [category, setCategory] = useState("project"); const [saving, setSaving] = useState(false);
-  const load = () => { income.records().then((res: any) => setRecords(res.recent_transactions || [])).catch((e) => showToast("error", t("income.loadFailed") + ": " + e.message)).finally(() => setLoading(false)); }; useEffect(() => { load(); }, []);
+  const load = () => { income.dashboard().then((res: any) => setRecords(res.recent_transactions || [])).catch(() => {}).finally(() => setLoading(false)); }; useEffect(() => { load(); }, []);
   const sync = async () => { setSaving(true); try { await income.sync({ platform, transactions: [{ amount: Number(amount), category, date: new Date().toISOString(), description: platform }] }); showToast("success", t("income.incomeRecorded")); setShowSync(false); setAmount(""); load(); } catch (e: any) { showToast("error", t("income.saveFailed") + ": " + e.message); } finally { setSaving(false); } };
   const cats = ["project","ad","sponsor","course_sale","salary","refund","other"];
   const platformLabel: Record<string, string> = { wechat: t("income.wechat"), alipay: t("income.alipay"), bank: t("income.bank"), other: t("income.other") };

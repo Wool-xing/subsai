@@ -12,7 +12,6 @@ const TAX_BRACKETS = [
 ];
 
 function TaxBracketBar({ taxableIncome }: { taxableIncome: number }) {
-  const maxBracket = TAX_BRACKETS[TAX_BRACKETS.length - 1].max;
   const displayMax = Math.min(500000, Math.max(taxableIncome * 1.3, 200000));
 
   return (
