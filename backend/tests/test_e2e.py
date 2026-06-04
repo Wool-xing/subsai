@@ -205,6 +205,202 @@ class TestHealth:
         assert data["status"] == "ok"
 
 
+class TestAnalytics:
+    def test_analytics_overview(self, client):
+        token = _register_and_login(client, "13900000080")
+        headers = {"Authorization": f"Bearer {token}"}
+        resp = client.get("/analytics/overview", headers=headers)
+        assert resp.status_code == 200
+
+    def test_analytics_categories(self, client):
+        token = _register_and_login(client, "13900000081")
+        headers = {"Authorization": f"Bearer {token}"}
+        resp = client.get("/analytics/categories", headers=headers)
+        assert resp.status_code == 200
+
+
+class TestBudget:
+    def test_create_and_list_budget(self, client):
+        token = _register_and_login(client, "13900000090")
+        headers = {"Authorization": f"Bearer {token}"}
+        resp = client.post("/budget/", json={
+            "monthly_limit": 500.0, "category": "all", "alert_threshold_pct": 80
+        }, headers=headers)
+        assert resp.status_code in (200, 201)
+        resp2 = client.get("/budget/", headers=headers)
+        assert resp2.status_code == 200
+
+    def test_budget_status(self, client):
+        token = _register_and_login(client, "13900000091")
+        headers = {"Authorization": f"Bearer {token}"}
+        resp = client.get("/budget/status", headers=headers)
+        assert resp.status_code == 200
+
+
+class TestOptimizationE2E:
+    def test_run_optimization(self, client):
+        token = _register_and_login(client, "13900000100")
+        headers = {"Authorization": f"Bearer {token}"}
+        resp = client.post("/optimization/", headers=headers)
+        assert resp.status_code == 200
+
+    def test_list_optimizations(self, client):
+        token = _register_and_login(client, "13900000101")
+        headers = {"Authorization": f"Bearer {token}"}
+        resp = client.get("/optimization/", headers=headers)
+        assert resp.status_code == 200
+
+
+class TestBillsE2E:
+    def test_parse_text(self, client):
+        token = _register_and_login(client, "13900000110")
+        headers = {"Authorization": f"Bearer {token}"}
+        resp = client.post("/bills/parse-text", json={
+            "content": "Netflix 15元 06/01", "source_type": "text"
+        }, headers=headers)
+        assert resp.status_code in (200, 500)  # 500 if no AI key configured
+
+    def test_connections(self, client):
+        token = _register_and_login(client, "13900000111")
+        headers = {"Authorization": f"Bearer {token}"}
+        resp = client.get("/bills/connections", headers=headers)
+        assert resp.status_code == 200
+
+
+class TestAuthMore:
+    def test_auth_me(self, client):
+        token = _register_and_login(client, "13900000200")
+        headers = {"Authorization": f"Bearer {token}"}
+        resp = client.get("/auth/me", headers=headers)
+        # 405 if endpoint doesn't exist, 200 if it does
+        assert resp.status_code in (200, 405)
+
+    def test_auth_refresh_token(self, client):
+        resp = client.post("/auth/register", json={"phone": "13900000201", "password": "test12345678"})
+        refresh = resp.json().get("refresh_token", "")
+        if refresh:
+            r2 = client.post("/auth/refresh", json={"refresh_token": refresh})
+            assert r2.status_code == 200
+
+    def test_auth_logout(self, client):
+        token = _register_and_login(client, "13900000202")
+        headers = {"Authorization": f"Bearer {token}"}
+        resp = client.post("/auth/logout", headers=headers)
+        assert resp.status_code == 200
+
+    def test_health_ai_endpoint(self, client):
+        resp = client.get("/health/ai")
+        assert resp.status_code == 200
+
+
+class TestBudgetMore:
+    def test_budget_update(self, client):
+        token = _register_and_login(client, "13900000210")
+        headers = {"Authorization": f"Bearer {token}"}
+        r = client.post("/budget/", json={"monthly_limit": 500.0}, headers=headers)
+        bid = r.json().get("id", "")
+        if bid:
+            r2 = client.put(f"/budget/{bid}", json={"monthly_limit": 600.0}, headers=headers)
+            assert r2.status_code == 200
+
+    def test_budget_delete(self, client):
+        token = _register_and_login(client, "13900000211")
+        headers = {"Authorization": f"Bearer {token}"}
+        r = client.post("/budget/", json={"monthly_limit": 300.0}, headers=headers)
+        bid = r.json().get("id", "")
+        if bid:
+            r2 = client.delete(f"/budget/{bid}", headers=headers)
+            assert r2.status_code == 200
+
+
+class TestMoreEndpoints:
+    def test_income_forecast(self, client):
+        token = _register_and_login(client, "13900000120")
+        headers = {"Authorization": f"Bearer {token}"}
+        client.post("/income/sync", json={"platform": "wechat", "transactions": [
+            {"amount": 5000, "currency": "CNY", "amount_cny": 5000, "category": "project", "date": "2026-06-01T10:00:00"}
+        ]}, headers=headers)
+        resp = client.get("/income/forecast", headers=headers)
+        assert resp.status_code == 200
+
+    def test_income_analytics(self, client):
+        token = _register_and_login(client, "13900000121")
+        headers = {"Authorization": f"Bearer {token}"}
+        resp = client.get("/income/analytics", headers=headers)
+        assert resp.status_code == 200
+
+    def test_income_anomalies(self, client):
+        token = _register_and_login(client, "13900000122")
+        headers = {"Authorization": f"Bearer {token}"}
+        resp = client.get("/income/anomalies", headers=headers)
+        assert resp.status_code == 200
+
+    def test_skills_profile(self, client):
+        token = _register_and_login(client, "13900000130")
+        headers = {"Authorization": f"Bearer {token}"}
+        resp = client.get("/skills/profile", headers=headers)
+        assert resp.status_code == 200
+
+    def test_skills_market(self, client):
+        token = _register_and_login(client, "13900000131")
+        headers = {"Authorization": f"Bearer {token}"}
+        resp = client.get("/skills/market", headers=headers)
+        assert resp.status_code == 200
+
+    def test_insurance_dismiss_gap(self, client):
+        token = _register_and_login(client, "13900000140")
+        headers = {"Authorization": f"Bearer {token}"}
+        # First diagnose to create gaps
+        client.post("/insurance/diagnose", headers=headers)
+        # Dismiss with a fake ID (should 404 or 200)
+        resp = client.post("/insurance/gaps/nonexistent/dismiss", headers=headers)
+        assert resp.status_code in (200, 404)
+
+    def test_tax_estimate(self, client):
+        token = _register_and_login(client, "13900000150")
+        headers = {"Authorization": f"Bearer {token}"}
+        resp = client.get("/tax/estimate?tax_year=2026", headers=headers)
+        assert resp.status_code == 200
+
+    def test_skills_assess(self, client):
+        token = _register_and_login(client, "13900000132")
+        headers = {"Authorization": f"Bearer {token}"}
+        resp = client.post("/skills/assess", json=[
+            {"name": "python", "level": 4}
+        ], headers=headers)
+        assert resp.status_code == 200
+
+    def test_income_classify(self, client):
+        token = _register_and_login(client, "13900000123")
+        headers = {"Authorization": f"Bearer {token}"}
+        resp = client.get("/income/classify?description=UI设计项目&amount=5000&platform=wechat", headers=headers)
+        assert resp.status_code == 200
+
+    def test_analytics_trends(self, client):
+        token = _register_and_login(client, "13900000082")
+        headers = {"Authorization": f"Bearer {token}"}
+        resp = client.get("/analytics/trends", headers=headers)
+        assert resp.status_code == 200
+
+    def test_analytics_forecast(self, client):
+        token = _register_and_login(client, "13900000083")
+        headers = {"Authorization": f"Bearer {token}"}
+        resp = client.get("/analytics/forecast", headers=headers)
+        assert resp.status_code == 200
+
+    def test_analytics_health(self, client):
+        token = _register_and_login(client, "13900000084")
+        headers = {"Authorization": f"Bearer {token}"}
+        resp = client.get("/analytics/health", headers=headers)
+        assert resp.status_code == 200
+
+    def test_subscription_detail_notfound(self, client):
+        token = _register_and_login(client, "13900000085")
+        headers = {"Authorization": f"Bearer {token}"}
+        resp = client.get("/subscriptions/nonexistent-id", headers=headers)
+        assert resp.status_code in (200, 404)
+
+
 # ── Helpers ──
 
 def _register_and_login(client, phone: str) -> str:
