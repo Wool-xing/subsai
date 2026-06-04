@@ -6,6 +6,7 @@ from app.api.deps import get_current_user
 from app.core.database import get_db
 from app.models import Alert, User
 from app.services.alert_service import generate_alerts
+from app.services.push_service import send_push
 
 router = APIRouter(prefix="/alerts", tags=["alerts"])
 
@@ -17,7 +18,15 @@ async def list_alerts(
     user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
-    await generate_alerts(db, user.id)
+    new_alerts = await generate_alerts(db, user.id)
+    if new_alerts:
+        for a in new_alerts:
+            db.add(a)
+        await db.commit()
+        # Send push for new alerts
+        for a in new_alerts:
+            await send_push(db, user.id, a.title, a.body)
+
     base_q = select(Alert).where(Alert.user_id == user.id)
     total = (await db.execute(select(func.count()).select_from(base_q.subquery()))).scalar() or 0
     result = await db.execute(

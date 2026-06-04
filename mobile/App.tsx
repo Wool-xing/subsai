@@ -1,8 +1,9 @@
-import React from "react";
-import { NavigationContainer } from "@react-navigation/native";
+import React, { useEffect, useRef } from "react";
+import { NavigationContainer, NavigationContainerRef } from "@react-navigation/native";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
 import { Text, View } from "react-native";
+import * as Notifications from "expo-notifications";
 import ErrorBoundary from "./src/components/ErrorBoundary";
 import OfflineBanner from "./src/components/OfflineBanner";
 import DashboardScreen from "./src/screens/DashboardScreen";
@@ -40,9 +41,24 @@ function MainTabs() {
 }
 
 export default function App() {
+  const navigationRef = useRef<NavigationContainerRef<any>>(null);
+
+  // Handle notification tap → navigate to relevant screen
+  useEffect(() => {
+    const subscription = Notifications.addNotificationResponseReceivedListener((response) => {
+      const data = response.notification.request.content.data;
+      if (data?.subscriptionId) {
+        navigationRef.current?.navigate("SubscriptionDetail", { id: data.subscriptionId });
+      } else if (data?.screen === "alerts") {
+        navigationRef.current?.navigate("Main", { screen: "Alerts" });
+      }
+    });
+    return () => subscription.remove();
+  }, []);
+
   return (
     <ErrorBoundary>
-      <NavigationContainer>
+      <NavigationContainer ref={navigationRef}>
         <View style={{ flex: 1 }}>
           <OfflineBanner />
           <Stack.Navigator screenOptions={{ headerShown: false }}>

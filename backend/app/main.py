@@ -16,7 +16,7 @@ if str(_shared_root) not in sys.path:
 from _shared.i18n import t
 from _shared.i18n_middleware import LocaleMiddleware
 
-from app.api import auth, subscriptions, bills, alerts, optimization, analytics, budget
+from app.api import auth, subscriptions, bills, alerts, optimization, analytics, budget, push
 from app.core.database import engine, Base, async_session
 from app.core.limiter import limiter
 from app.core.middleware import SecurityHeadersMiddleware, RequestLoggingMiddleware
@@ -94,6 +94,7 @@ app.include_router(alerts.router)
 app.include_router(optimization.router)
 app.include_router(analytics.router)
 app.include_router(budget.router)
+app.include_router(push.router)
 
 
 @app.get("/health")

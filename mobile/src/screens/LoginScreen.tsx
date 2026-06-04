@@ -1,6 +1,8 @@
-import React, { useState } from "react";
+import React, { useState, useCallback } from "react";
 import { View, Text, TextInput, TouchableOpacity, Alert, KeyboardAvoidingView, Platform } from "react-native";
+import { useFocusEffect } from "@react-navigation/native";
 import { auth, setToken } from "../services/api";
+import { registerForPushNotifications, sendTokenToServer } from "../services/notifications";
 
 export default function LoginScreen({ navigation }: any) {
   const [phone, setPhone] = useState("");
@@ -12,6 +14,10 @@ export default function LoginScreen({ navigation }: any) {
       const fn = isRegister ? auth.register : auth.login;
       const res = await fn({ phone, password });
       await setToken(res.data.access_token);
+      // Register push notifications in background
+      registerForPushNotifications().then((token) => {
+        if (token) sendTokenToServer(token);
+      });
       navigation.replace("Main");
     } catch (err: any) {
       Alert.alert("错误", err.response?.data?.detail || err.message);
