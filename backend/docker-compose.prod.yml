@@ -73,13 +73,26 @@ services:
     volumes:
       - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
       - ./nginx/conf.d:/etc/nginx/conf.d:ro
-      - certbot_www:/var/www/certbot:ro
+      - certbot_www:/var/www/certbot
       - certbot_conf:/etc/letsencrypt
     depends_on:
       - api
     deploy:
       resources:
         limits: { cpus: "0.25", memory: "128M" }
+
+  # Let's Encrypt SSL — auto-renewal via cron
+  certbot:
+    image: certbot/certbot:latest
+    restart: unless-stopped
+    entrypoint: "/bin/sh -c 'trap exit TERM; while :; do sleep 12h & wait $${!}; certbot renew --quiet --deploy-hook \"nginx -s reload\"; done'"
+    volumes:
+      - certbot_www:/var/www/certbot
+      - certbot_conf:/etc/letsencrypt
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    deploy:
+      resources:
+        limits: { cpus: "0.1", memory: "64M" }
 
 volumes:
   pgdata_prod:
