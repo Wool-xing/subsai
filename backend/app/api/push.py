@@ -1,5 +1,5 @@
 """Push token registration API."""
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -29,7 +29,7 @@ async def register_push_token(
 
     if existing:
         if existing.user_id != user.id:
-            existing.user_id = user.id
+            raise HTTPException(status_code=409, detail="Token belongs to another account")
         existing.is_active = True
         await db.commit()
         return {"detail": "updated"}

@@ -54,13 +54,13 @@ async def send_push(
             # Check for invalid tokens in response
             receipt = resp.json()
             if isinstance(receipt, dict) and "data" in receipt:
-                for item in receipt["data"]:
+                for i, item in enumerate(receipt["data"]):
                     if item.get("status") == "error":
                         err = item.get("details", {}).get("error", "")
                         if err == "DeviceNotRegistered":
-                            # Mark token as inactive
-                            expo_token = item.get("id")
-                            await _deactivate_token(db, expo_token, "expo")
+                            # Use the original push token (not Expo ticket ID)
+                            if i < len(tokens):
+                                await _deactivate_token(db, tokens[i].token)
 
             return len(messages)
     except Exception:
