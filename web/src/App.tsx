@@ -1,17 +1,29 @@
-import { useEffect } from "react";
+import { useEffect, lazy, Suspense } from "react";
 import { BrowserRouter, Routes, Route, Navigate, useNavigate } from "react-router-dom";
 import Layout from "./components/Layout";
 import ErrorBoundary from "./components/ErrorBoundary";
-import Dashboard from "./pages/Dashboard";
-import SubscriptionList from "./pages/SubscriptionList";
-import SubscriptionDetail from "./pages/SubscriptionDetail";
-import OptimizationCenter from "./pages/OptimizationCenter";
-import AlertCenter from "./pages/AlertCenter";
-import Settings from "./pages/Settings";
+
+// Eager: login, not-found (always needed)
 import Login from "./pages/Login";
-import PrivacyPolicy from "./pages/PrivacyPolicy";
-import TermsOfService from "./pages/TermsOfService";
 import NotFound from "./pages/NotFound";
+
+// Lazy: heavy pages with charts, lists, etc.
+const Dashboard = lazy(() => import("./pages/Dashboard"));
+const SubscriptionList = lazy(() => import("./pages/SubscriptionList"));
+const SubscriptionDetail = lazy(() => import("./pages/SubscriptionDetail"));
+const OptimizationCenter = lazy(() => import("./pages/OptimizationCenter"));
+const AlertCenter = lazy(() => import("./pages/AlertCenter"));
+const Settings = lazy(() => import("./pages/Settings"));
+const PrivacyPolicy = lazy(() => import("./pages/PrivacyPolicy"));
+const TermsOfService = lazy(() => import("./pages/TermsOfService"));
+
+function PageLoader() {
+  return (
+    <div className="flex items-center justify-center min-h-[40vh]">
+      <div className="animate-pulse text-gray-400 text-sm">Loading...</div>
+    </div>
+  );
+}
 
 function Private({ children }: { children: React.ReactNode }) {
   const token = localStorage.getItem("access_token");
@@ -35,17 +47,19 @@ function AppRoutes() {
         element={
           <Private>
             <Layout>
-              <Routes>
-                <Route path="/" element={<Dashboard />} />
-                <Route path="/subscriptions" element={<SubscriptionList />} />
-                <Route path="/subscriptions/:id" element={<SubscriptionDetail />} />
-                <Route path="/optimize" element={<OptimizationCenter />} />
-                <Route path="/alerts" element={<AlertCenter />} />
-                <Route path="/settings" element={<Settings />} />
-                <Route path="/privacy" element={<PrivacyPolicy />} />
-                <Route path="/terms" element={<TermsOfService />} />
-                <Route path="*" element={<NotFound />} />
-              </Routes>
+              <Suspense fallback={<PageLoader />}>
+                <Routes>
+                  <Route path="/" element={<Dashboard />} />
+                  <Route path="/subscriptions" element={<SubscriptionList />} />
+                  <Route path="/subscriptions/:id" element={<SubscriptionDetail />} />
+                  <Route path="/optimize" element={<OptimizationCenter />} />
+                  <Route path="/alerts" element={<AlertCenter />} />
+                  <Route path="/settings" element={<Settings />} />
+                  <Route path="/privacy" element={<PrivacyPolicy />} />
+                  <Route path="/terms" element={<TermsOfService />} />
+                  <Route path="*" element={<NotFound />} />
+                </Routes>
+              </Suspense>
             </Layout>
           </Private>
         }
