@@ -1,5 +1,5 @@
-import { describe, it, expect } from "vitest";
-import { setToken, clearToken, auth, subscriptions, bills, alerts } from "../api";
+import { describe, it, expect, vi } from "vitest";
+import { setToken, clearToken, auth, subscriptions } from "../api";
 
 describe("API client", () => {
   it("setToken stores in localStorage", () => {

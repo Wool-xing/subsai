@@ -7,6 +7,7 @@
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
     "splash": {
+      "image": "./assets/splash.png",
       "backgroundColor": "#4f46e5",
       "resizeMode": "contain"
     },
@@ -18,13 +19,23 @@
       }
     },
     "android": {
-      "adaptiveIcon": { "backgroundColor": "#4f46e5" },
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#4f46e5"
+      },
       "package": "app.subsai.android",
       "permissions": ["INTERNET"]
     },
     "plugins": [
       "expo-document-picker",
-      "expo-file-system"
+      "expo-file-system",
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/icon.png",
+          "color": "#4f46e5"
+        }
+      ]
     ],
     "extra": {
       "eas": { "projectId": "subsai-app" }
