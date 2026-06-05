@@ -140,14 +140,14 @@ async def ensure_demo_user(db: AsyncSession):
 
 
 class RegisterRequest(BaseModel):
-    phone: str = Field(..., min_length=10, max_length=15, pattern=r"^\d+$")
+    phone: str = Field(..., min_length=10, max_length=15, pattern=r"^\+?\d+$")
     password: str = Field(..., min_length=8, max_length=128)
     email: str | None = Field(default=None, max_length=255)
     model_config = {"extra": "forbid"}
 
 
 class LoginRequest(BaseModel):
-    phone: str = Field(..., min_length=10, max_length=15, pattern=r"^\d+$")
+    phone: str = Field(..., min_length=10, max_length=15, pattern=r"^\+?\d+$")
     email: str | None = Field(default=None, max_length=255)
     password: str = Field(..., min_length=8, max_length=128)
     model_config = {"extra": "forbid"}
