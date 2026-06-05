@@ -27,6 +27,7 @@ class BudgetCreate(BaseModel):
     monthly_limit: float = Field(..., ge=0)
     category: str = "all"
     alert_threshold_pct: int = Field(default=80, ge=0, le=100)
+    model_config = {"extra": "forbid"}
 
 
 class BudgetStatus(BaseModel):

@@ -18,6 +18,7 @@ class SubscriptionCreate(BaseModel):
     next_billing_date: str | None = None
     payment_method: str | None = None
     confidence: float = Field(default=1.0, ge=0, le=1.0)
+    model_config = {"extra": "forbid"}
 
 
 class SubscriptionUpdate(BaseModel):
@@ -26,6 +27,7 @@ class SubscriptionUpdate(BaseModel):
     billing_cycle: str | None = None
     next_billing_date: str | None = None
     status: str | None = None
+    model_config = {"extra": "forbid"}
 
 
 @router.get("/")

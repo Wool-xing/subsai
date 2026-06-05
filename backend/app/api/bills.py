@@ -184,6 +184,7 @@ async def dashboard(
 class ParseTextRequest(BaseModel):
     content: str
     source_type: str = "text"  # text, email, sms
+    model_config = {"extra": "forbid"}
 
 
 @router.post("/parse-text")

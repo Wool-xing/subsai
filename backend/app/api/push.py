@@ -14,6 +14,7 @@ router = APIRouter(prefix="/push", tags=["push"])
 class RegisterPushRequest(BaseModel):
     token: str
     platform: str = "expo"  # expo, fcm, apns
+    model_config = {"extra": "forbid"}
 
 
 @router.post("/register")
