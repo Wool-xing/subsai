@@ -77,7 +77,7 @@ describe("ErrorBoundary", () => {
 
   it("retry resets error state", () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
-    const { rerender } = render(
+    render(
       <MemoryRouter>
         <ErrorBoundary>
           <CrashComponent shouldThrow={true} />
