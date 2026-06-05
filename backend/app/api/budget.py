@@ -2,7 +2,7 @@
 from datetime import date
 
 from fastapi import APIRouter, Depends, HTTPException
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from sqlalchemy import select, func
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -24,9 +24,9 @@ class BudgetOut(BaseModel):
 
 
 class BudgetCreate(BaseModel):
-    monthly_limit: float
+    monthly_limit: float = Field(..., ge=0)
     category: str = "all"
-    alert_threshold_pct: int = 80
+    alert_threshold_pct: int = Field(default=80, ge=0, le=100)
 
 
 class BudgetStatus(BaseModel):

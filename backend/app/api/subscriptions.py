@@ -1,5 +1,5 @@
 from fastapi import APIRouter, Depends, HTTPException
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from sqlalchemy import select, func
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -12,12 +12,12 @@ router = APIRouter(prefix="/subscriptions", tags=["subscriptions"])
 
 class SubscriptionCreate(BaseModel):
     merchant_name: str
-    amount: float
+    amount: float = Field(..., gt=0)
     currency: str = "CNY"
     billing_cycle: str
     next_billing_date: str | None = None
     payment_method: str | None = None
-    confidence: float = 1.0
+    confidence: float = Field(default=1.0, ge=0, le=1.0)
 
 
 class SubscriptionUpdate(BaseModel):
