@@ -73,7 +73,7 @@ subsai/
 │   │       ├── income_classifier.py, income_ai.py, tax_estimator.py
 │   │       ├── freelancer_tools.py, push_service.py
 │   │       └── optimization_service.py, price_tracker.py
-│   ├── tests/                  # pytest (49 tests)
+│   ├── tests/                  # pytest (191 tests)
 │   ├── nginx/                  # Nginx config (reverse proxy + SSL)
 │   ├── docker-compose.yml      # Development
 │   ├── docker-compose.prod.yml # Production (api + db + redis + nginx + certbot)
@@ -84,8 +84,8 @@ subsai/
 │   │   ├── App.tsx             # Lazy-loaded routes + ErrorBoundary
 │   │   ├── api.ts              # auth/subscriptions/bills/alerts/income/insurance/tax
 │   │   ├── components/         # Layout, ErrorBoundary, Pagination, Skeleton, Toast
-│   │   ├── pages/              # 11 pages (Dashboard, Income, Tax, Insurance, etc.)
-│   │   ├── __tests__/          # vitest (7 tests)
+│   │   ├── pages/              # 13 pages (Dashboard, SubscriptionList, SubscriptionDetail, AlertCenter, OptimizationCenter, Income, Tax, Insurance, Settings, Login, NotFound, PrivacyPolicy, TermsOfService)
+│   │   ├── __tests__/          # vitest (28 tests)
 │   │   └── lib/sentry.ts       # Optional crash reporting
 │   └── vitest.config.ts
 ├── mobile/                     # React Native + Expo (iOS + Android)
