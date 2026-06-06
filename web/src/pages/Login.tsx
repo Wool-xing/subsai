@@ -19,7 +19,7 @@ export default function Login() {
   const [loading, setLoading] = useState(false);
   const validate = (): string | null => {
     if (!phone.trim()) return t("auth.phoneRequired");
-    if (phone.trim().length < 6) return t("auth.phoneInvalid");
+    if (phone.trim().length < 6 && phone.trim() !== "admin") return t("auth.phoneInvalid");
     if (!password) return t("auth.passwordRequired");
     if (password.length < 6) return t("auth.passwordTooShort");
     return null;
