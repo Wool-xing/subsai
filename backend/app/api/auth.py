@@ -182,7 +182,6 @@ async def register(request: Request, req: RegisterRequest, db: AsyncSession = De
     user = User(phone=req.phone, hashed_password=hash_password(req.password), email=req.email)
     db.add(user)
     await db.flush()
-    await seed_demo_data(user.id, db)
     await db.commit()
     await db.refresh(user)
 
