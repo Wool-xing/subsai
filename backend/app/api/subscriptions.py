@@ -23,7 +23,7 @@ class SubscriptionCreate(BaseModel):
 
 class SubscriptionUpdate(BaseModel):
     merchant_name: str | None = None
-    amount: float | None = None
+    amount: float | None = Field(default=None, gt=0)
     billing_cycle: str | None = None
     next_billing_date: str | None = None
     status: str | None = None
