@@ -1,3 +1,4 @@
+import secrets
 from pydantic_settings import BaseSettings
 
 
@@ -17,6 +18,9 @@ class Settings(BaseSettings):
     bill_file_retention_days: int = 7
     redis_password: str = ""
     environment: str = "development"
+
+    demo_phone: str = "13800000000"
+    demo_password: str = secrets.token_urlsafe(12)
 
     model_config = {"env_prefix": "SUBSAI_", "env_file": ".env"}
 
