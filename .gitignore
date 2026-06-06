@@ -32,3 +32,5 @@ htmlcov/
 .dockerignore
 
 *.pyc
+
+coverage.json
