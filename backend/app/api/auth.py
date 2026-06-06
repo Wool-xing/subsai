@@ -20,7 +20,7 @@ from _shared.i18n import t
 from app.config import settings
 from app.core.database import get_db
 from app.core.limiter import limiter
-from app.core.security import hash_password, verify_password, create_access_token, create_refresh_token, decode_refresh_token, decode_access_token, blacklist_token
+from app.core.security import add_to_blacklist,  hash_password, verify_password, create_access_token, create_refresh_token, decode_refresh_token, decode_access_token, blacklist_token
 from app.models import User, Subscription, BillingHistory, OptimizationSuggestion, Alert, Budget
 
 router = APIRouter(prefix="/auth", tags=["auth"])
@@ -215,7 +215,7 @@ async def refresh(request: Request, req: RefreshRequest):
         raise HTTPException(status_code=401, detail=t("auth.invalid_credentials"))
     access_token = create_access_token(user_id)
     new_refresh = create_refresh_token(user_id)
-    blacklist_token(req.refresh_token)
+    await add_to_blacklist(req.refresh_token)
     return {"access_token": access_token, "refresh_token": new_refresh}
 
 
